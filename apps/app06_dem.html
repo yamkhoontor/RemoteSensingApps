@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEM Accuracy Checker</title>
+<style>
+:root{--ink:#16202b;--quiet:#55606d;--line:#c9d3de;--pale:#eef3f8;--paper:#ffffff;--accent:#1f5fa8;--dark:#1f3b5c;--warn:#b42318;--ok:#1a7f37;--orange:#c2410c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#e6edf3;--quiet:#9aa7b4;--line:#33414f;--pale:#1b2836;--paper:#0f1720;--accent:#6ea8ff;--dark:#9cc3f0;--warn:#ff7b72;--ok:#56d364;--orange:#f0883e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Georgia,"Times New Roman",serif}
+header{background:var(--dark);color:#fff;padding:14px 18px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) header{background:#16283c}}
+header .num{font:600 12px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+header h1{font-size:21px;margin:4px 0 2px}
+header p{margin:0;opacity:.9;font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.grid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:16px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--paper)}
+.card h2{font:600 13px/1.2 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--quiet);margin:2px 0 10px}
+label{display:block;font:13px/1.3 system-ui,sans-serif;color:var(--quiet);margin:8px 0 3px}
+input[type=number],input[type=text],select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:14px/1.3 ui-monospace,Consolas,monospace}
+input[type=range]{width:100%}
+.row{display:flex;gap:6px}.row>*{flex:1}
+.dms{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:6px}
+button{font:600 13px system-ui,sans-serif;padding:7px 12px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;margin-top:10px}
+button.ghost{background:transparent;color:var(--accent)}
+table.res{width:100%;border-collapse:collapse;font:14px/1.35 ui-monospace,Consolas,monospace}
+table.res td,table.res th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.res th{font:600 12px system-ui,sans-serif;color:var(--quiet)}
+table.res td.v{text-align:right;white-space:nowrap}
+.note{font-size:13.5px;color:var(--quiet)}
+.exbar{margin-bottom:14px}.exb button{margin:0 6px 6px 0}.exb button.on{background:var(--accent);color:#fff}
+button:not(.on){background:transparent;color:var(--accent)}button.on{background:var(--accent);color:#fff}
+#exnote{margin:4px 0 0}
+table.res tr.hl td{background:#ffe9a8;font-weight:700}
+table.res td.txt{font:14px/1.45 Georgia,serif;white-space:normal}table.res td.txt p{margin:4px 0}
+#exspace .grid{grid-template-columns:minmax(260px,360px) 1fr}#sgiven textarea{width:100%;font:12px ui-monospace,monospace}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) table.res tr.hl td{background:#4a3b0c}}
+table.res tr.hl td:first-child{box-shadow:inset 4px 0 0 #d4a017}
+.try{background:var(--pale);border-radius:10px;padding:10px 14px;margin-top:16px;font-size:14px}
+.try b{color:var(--dark)}
+.warn{color:var(--warn)}.ok{color:var(--ok)}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif;font-variant-numeric:lining-nums;fill:var(--ink)}
+.chk{display:flex;align-items:center;gap:6px;font:14px system-ui,sans-serif;margin:3px 0}
+footer{max-width:1100px;margin:10px auto 30px;padding:0 16px;font-size:12px;color:var(--quiet)}
+
+.val{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+.big{font-size:18px;font-weight:650}
+.checkrow{display:flex;gap:6px;align-items:center;font:14px system-ui,sans-serif;color:var(--ink);margin:3px 0}
+.checkrow input{width:auto}
+canvas{max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff;display:block}
+.how ol{margin:4px 0 0 18px;padding:0}.how li{margin:2px 0}
+textarea{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:13px/1.35 ui-monospace,Consolas,monospace}
+#explore > .grid > div > .card + .card{margin-top:12px}
+.stack > .card + .card{margin-top:12px}
+#explore > .card{margin-bottom:14px}
+#explore > .grid{margin-bottom:14px}
+</style>
+</head>
+<body>
+<header><div class="num">App 6 &middot; Chapter 10</div><h1>DEM Accuracy Checker</h1><p>Bias, standard deviation, RMSE and LE90 of a DEM from check points, overall and by land cover.</p></header>
+<main>
+<div class="card exbar"><h2>Worked examples in the book</h2><div class="exb"><button class="ghost" onclick="EX(0)">Example 10.1</button> <button class="ghost" id="bexp" onclick="EXPLORE()">Explore: all inputs and results</button></div><p class="note" id="exnote">Change any input and every result updates.</p></div><div class="card" id="bookvals" style="display:none;margin-bottom:14px"><h2>The book's values</h2><p class="note" id="bvtext" style="margin:0"></p></div>
+<div id="explore">
+<div class="card how" style="margin-bottom:14px"><h2>How to use</h2><ol><li>Paste one check point per line. Either a single difference (DEM minus reference, metres), or two heights <i>DEM, reference</i>. An optional land-cover label may follow, e.g. <code>15.2, 13.4, urban</code>.</li>
+<li>Make sure both heights are in the same datum (for example, both converted to SHD) before you paste them.</li>
+<li>The app reports bias, standard deviation, RMSE and LE90, overall and by land cover, and flags possible blunders.</li></ol></div>
+<div class="grid"><div class="card">
+<label>Check points</label><textarea id="ta" rows="16"></textarea>
+<button id="ex">Load Worked Example 10.1</button><button class="secondary" id="ex2">Load example with land cover</button>
+</div><div>
+<div class="card"><h2>Accuracy statistics</h2><div id="out"></div></div>
+<div class="card"><h2>Differences (DEM &minus; reference)</h2><canvas id="cv" width="700" height="260"></canvas></div>
+</div></div>
+<div class="try"><b>Try this.</b> Load the example with land cover: the DEM is good over open ground, worse over urban areas and worst under forest, which is what published tests in the region find. Then paste your own benchmark comparisons.</div>
+</div>
+</main>
+<footer>Companion app to <i>Remote Sensing from the Ground Up</i> by Yam Khoon Tor. &copy; 2026 Yam Khoon Tor. A teaching aid, provided without warranty: check results independently before use in survey work. The scenes and data in the apps are simulated. &middot; <a href="../index.html">All apps</a></footer>
+<script>
+"use strict";
+
+const EX1='1.8\n2.4\n0.9\n3.1\n1.5\n2.2\n0.6\n2.8\n1.9\n2.0';
+const EX2='1.8, open\n2.4, open\n0.9, open\n1.5, open\n2.0, open\n1.2, open\n4.9, urban\n6.3, urban\n3.8, urban\n7.1, urban\n12.5, forest\n9.8, forest\n15.1, forest';
+const ta=document.getElementById('ta');ta.value=EX1;
+function parse(){const rows=[];ta.value.split(/\n/).forEach((ln,k)=>{const p=ln.split(/[,;\t ]+/).filter(s=>s.length);if(!p.length)return;
+ const nums=p.filter(s=>!isNaN(+s)).map(Number),lab=p.find(s=>isNaN(+s))||'all';
+ if(nums.length===1)rows.push({d:nums[0],lab,line:k+1});else if(nums.length>=2)rows.push({d:nums[0]-nums[1],lab,line:k+1});});return rows;}
+function stats(ds){const n=ds.length,m=ds.reduce((a,b)=>a+b,0)/n,rmse=Math.sqrt(ds.reduce((a,b)=>a+b*b,0)/n),
+ sd=n>1?Math.sqrt(ds.reduce((a,b)=>a+(b-m)**2,0)/(n-1)):NaN;return {n,m,rmse,sd,le90:1.6449*rmse,le90b:1.6449*sd};}
+function run(){const rows=parse();if(!rows.length){document.getElementById('out').textContent='No data.';return;}
+ const groups={'All points':rows.map(r=>r.d)};rows.forEach(r=>{if(r.lab!=='all'){(groups[r.lab]=groups[r.lab]||[]).push(r.d);}});
+ let h='<table class="res"><tr><th>Group</th><th>n</th><th>Bias (m)</th><th>Std dev (m)</th><th>RMSE (m)</th><th>LE90 (m)</th><th>LE90 after bias removed (m)</th></tr>';
+ for(const [g,ds] of Object.entries(groups)){const s=stats(ds);h+=`<tr><td>${g}</td><td>${s.n}</td><td>${s.m.toFixed(2)}</td><td>${isNaN(s.sd)?'&ndash;':s.sd.toFixed(2)}</td><td>${s.rmse.toFixed(2)}</td><td>${s.le90.toFixed(2)}</td><td>${isNaN(s.sd)?'&ndash;':s.le90b.toFixed(2)}</td></tr>`;}
+ h+='</table>';const s=stats(rows.map(r=>r.d));
+ const out=rows.filter(r=>Math.abs(r.d-s.m)>3*s.sd);
+ h+=`<p class="note">LE90 = 1.6449 &times; RMSE. ${out.length?`<b style="color:#b54708">Check line(s) ${out.map(r=>r.line).join(', ')}</b>: more than 3 standard deviations from the mean, possibly a blunder or a misidentified point.`:'No differences beyond 3 standard deviations.'}</p>`;
+ if(Math.abs(s.m)>s.sd)h+='<p class="note">The bias is larger than the scatter. Check the height datum (for example EGM2008 against SHD) and the acquisition date before blaming the DEM.</p>';
+ if(rows.length<20)h+=`<p class="note">Only ${rows.length} check points: accuracy standards typically ask for twenty or more, well distributed.</p>`;
+ document.getElementById('out').innerHTML=h;
+ const cv=document.getElementById('cv'),g=cv.getContext('2d'),W=cv.width,H=cv.height,L=50,B=36;g.clearRect(0,0,W,H);
+ const ds=rows.map(r=>r.d),lo=Math.min(0,...ds)-0.5,hi=Math.max(...ds)+0.5,X=i=>L+(i+0.5)*(W-L-10)/ds.length,Y=v=>10+(hi-v)/(hi-lo)*(H-B-10);
+ g.strokeStyle='#999';g.beginPath();g.moveTo(L,Y(0));g.lineTo(W-10,Y(0));g.stroke();
+ g.setLineDash([5,4]);g.strokeStyle='#b54708';g.beginPath();g.moveTo(L,Y(s.m));g.lineTo(W-10,Y(s.m));g.stroke();g.setLineDash([]);
+ g.fillStyle='#b54708';g.font='12px system-ui';g.fillText('mean '+s.m.toFixed(2)+' m',W-110,Y(s.m)-5);
+ rows.forEach((r,i)=>{g.fillStyle='#2e75b6';const w=Math.max(3,(W-L-10)/ds.length*0.6);g.fillRect(X(i)-w/2,Math.min(Y(0),Y(r.d)),w,Math.abs(Y(r.d)-Y(0)));});
+ g.fillStyle='#333';for(let v=Math.ceil(lo);v<=hi;v+=Math.max(1,Math.round((hi-lo)/6))){g.fillText(v+' m',4,Y(v)+4);}
+ g.fillText('check points in order entered',W/2-80,H-10);}
+ta.oninput=run;document.getElementById('ex').onclick=()=>{ta.value=EX1;run();};document.getElementById('ex2').onclick=()=>{ta.value=EX2;run();};run();
+
+const EXS = [{load: function(){document.getElementById('ex').click();}, book: "Mean (bias) 1.92 m; standard deviation 0.78 m; RMSE 2.06 m; LE90 = 1.6449 \u00d7 2.06 = 3.4 m; after removing the bias, LE90 = 1.6449 \u00d7 0.78 = 1.3 m (Worked Example 10.1).", hl: ["All points"]}];
+let HL = [], CUR = -1;
+function hl(){
+  document.querySelectorAll("table.res tr").forEach(tr => tr.classList.remove("hl"));
+  if (!HL.length) return;
+  document.querySelectorAll("#explore table.res tr").forEach(tr => { const td = tr.querySelector("td"); if (!td) return;
+    const lab = td.textContent.trim(); if (HL.some(h => lab.startsWith(h))) tr.classList.add("hl"); });
+}
+function EX(i){
+  CUR = i; EXS[i].load(); HL = EXS[i].hl || [];
+  document.querySelectorAll(".exb button").forEach((b, j) => b.classList.toggle("on", j === i));
+  document.getElementById("bookvals").style.display = ""; document.getElementById("bvtext").innerHTML = EXS[i].book;
+  document.getElementById("exnote").textContent = "The highlighted rows are the book's results. Change any input and every result updates.";
+  setTimeout(hl, 0);
+}
+function EXPLORE(){
+  CUR = -1; HL = []; hl(); document.getElementById("bookvals").style.display = "none";
+  document.querySelectorAll(".exb button").forEach(b => b.classList.toggle("on", b.id === "bexp"));
+  document.getElementById("exnote").textContent = "Change any input and every result updates. Press an example to return to its solution.";
+}
+document.addEventListener("input", () => setTimeout(hl, 0));
+document.addEventListener("change", () => setTimeout(hl, 0));
+window.addEventListener("load", () => { if (typeof EXS !== "undefined" && EXS.length) EX(0); });
+
+</script>
+</body>
+</html>

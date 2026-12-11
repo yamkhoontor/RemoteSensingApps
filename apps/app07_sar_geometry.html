@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAR Geometry Visualiser</title>
+<style>
+:root{--ink:#16202b;--quiet:#55606d;--line:#c9d3de;--pale:#eef3f8;--paper:#ffffff;--accent:#1f5fa8;--dark:#1f3b5c;--warn:#b42318;--ok:#1a7f37;--orange:#c2410c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#e6edf3;--quiet:#9aa7b4;--line:#33414f;--pale:#1b2836;--paper:#0f1720;--accent:#6ea8ff;--dark:#9cc3f0;--warn:#ff7b72;--ok:#56d364;--orange:#f0883e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Georgia,"Times New Roman",serif}
+header{background:var(--dark);color:#fff;padding:14px 18px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) header{background:#16283c}}
+header .num{font:600 12px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+header h1{font-size:21px;margin:4px 0 2px}
+header p{margin:0;opacity:.9;font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.grid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:16px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--paper)}
+.card h2{font:600 13px/1.2 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--quiet);margin:2px 0 10px}
+label{display:block;font:13px/1.3 system-ui,sans-serif;color:var(--quiet);margin:8px 0 3px}
+input[type=number],input[type=text],select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:14px/1.3 ui-monospace,Consolas,monospace}
+input[type=range]{width:100%}
+.row{display:flex;gap:6px}.row>*{flex:1}
+.dms{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:6px}
+button{font:600 13px system-ui,sans-serif;padding:7px 12px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;margin-top:10px}
+button.ghost{background:transparent;color:var(--accent)}
+table.res{width:100%;border-collapse:collapse;font:14px/1.35 ui-monospace,Consolas,monospace}
+table.res td,table.res th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.res th{font:600 12px system-ui,sans-serif;color:var(--quiet)}
+table.res td.v{text-align:right;white-space:nowrap}
+.note{font-size:13.5px;color:var(--quiet)}
+.exbar{margin-bottom:14px}.exb button{margin:0 6px 6px 0}.exb button.on{background:var(--accent);color:#fff}
+button:not(.on){background:transparent;color:var(--accent)}button.on{background:var(--accent);color:#fff}
+#exnote{margin:4px 0 0}
+table.res tr.hl td{background:#ffe9a8;font-weight:700}
+table.res td.txt{font:14px/1.45 Georgia,serif;white-space:normal}table.res td.txt p{margin:4px 0}
+#exspace .grid{grid-template-columns:minmax(260px,360px) 1fr}#sgiven textarea{width:100%;font:12px ui-monospace,monospace}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) table.res tr.hl td{background:#4a3b0c}}
+table.res tr.hl td:first-child{box-shadow:inset 4px 0 0 #d4a017}
+.try{background:var(--pale);border-radius:10px;padding:10px 14px;margin-top:16px;font-size:14px}
+.try b{color:var(--dark)}
+.warn{color:var(--warn)}.ok{color:var(--ok)}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif;font-variant-numeric:lining-nums;fill:var(--ink)}
+.chk{display:flex;align-items:center;gap:6px;font:14px system-ui,sans-serif;margin:3px 0}
+footer{max-width:1100px;margin:10px auto 30px;padding:0 16px;font-size:12px;color:var(--quiet)}
+
+.val{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+.big{font-size:18px;font-weight:650}
+.checkrow{display:flex;gap:6px;align-items:center;font:14px system-ui,sans-serif;color:var(--ink);margin:3px 0}
+.checkrow input{width:auto}
+canvas{max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff;display:block}
+.how ol{margin:4px 0 0 18px;padding:0}.how li{margin:2px 0}
+textarea{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:13px/1.35 ui-monospace,Consolas,monospace}
+#explore > .grid > div > .card + .card{margin-top:12px}
+.stack > .card + .card{margin-top:12px}
+#explore > .card{margin-bottom:14px}
+#explore > .grid{margin-bottom:14px}
+</style>
+</head>
+<body>
+<header><div class="num">App 7 &middot; Chapter 11</div><h1>SAR Geometry Visualiser</h1><p>Foreshortening, layover and shadow for a building or a hill, with a simulated radar image of the profile.</p></header>
+<main>
+
+<div id="explore">
+<div class="card how" style="margin-bottom:14px"><h2>How to use</h2><ol><li>The radar looks from the left at the chosen incidence angle. Choose a building or a hill and change its size.</li>
+<li>The strip beneath is a simulated radar image of the profile, laid out by distance from the satellite: bright where slopes face the radar or where layover adds echoes together, black in shadow.</li>
+<li>Watch layover appear when a face is steeper than the incidence angle allows, and the shadow lengthen as the angle increases.</li></ol></div>
+<div class="grid"><div class="card">
+<label>Object</label><select id="obj"><option value="b">Building</option><option value="h">Hill</option></select>
+<label>Incidence angle: <span class="val" id="tv"></span></label><input type="range" id="th" min="20" max="55" value="35">
+<label>Height: <span class="val" id="hv"></span></label><input type="range" id="h" min="5" max="120" value="60">
+<label>Width or base: <span class="val" id="wv"></span></label><input type="range" id="w" min="10" max="120" value="30">
+<div class="card" style="margin-top:10px"><div id="out" class="note"></div></div>
+</div><div class="card"><canvas id="cv" width="760" height="470"></canvas></div></div>
+<div class="try"><b>Try this.</b> With a 60 m building, move the incidence angle from 20° to 55°: the layover extent (H cos θ) shrinks while the shadow behind the building (H tan θ) grows from about 22 m to 86 m. Then choose a hill and make it steeper until layover appears.</div>
+</div>
+</main>
+<footer>Companion app to <i>Remote Sensing from the Ground Up</i> by Yam Khoon Tor. &copy; 2026 Yam Khoon Tor. A teaching aid, provided without warranty: check results independently before use in survey work. The scenes and data in the apps are simulated. &middot; <a href="../index.html">All apps</a></footer>
+<script>
+"use strict";
+
+function profile(o,H,Wd){if(o==='b'){const x0=150;return [[-300,0],[x0,0],[x0+0.01,H],[x0+Wd,H],[x0+Wd+0.01,0],[400,0]];}
+ const x0=150;return [[-300,0],[x0,0],[x0+Wd*0.45,H],[x0+Wd*0.55,H],[x0+Wd,0],[400,0]];}
+function draw(){
+ const o=document.getElementById('obj').value,th=+document.getElementById('th').value*Math.PI/180,H=+document.getElementById('h').value,Wd=+document.getElementById('w').value;
+ document.getElementById('tv').textContent=(th*180/Math.PI).toFixed(0)+'°';document.getElementById('hv').textContent=H+' m';document.getElementById('wv').textContent=Wd+' m';
+ const P=profile(o,H,Wd),cv=document.getElementById('cv'),g=cv.getContext('2d'),W=cv.width;g.clearRect(0,0,W,cv.height);
+ const sx=x=>(x+40)*W/440, sz=z=>330-z*2.2;
+ g.strokeStyle='#5b7fa6';g.lineWidth=1;
+ for(let k=-12;k<14;k++){const x0=k*30;g.beginPath();g.moveTo(sx(x0),sz(140));g.lineTo(sx(x0+140*Math.tan(th)*0.55),sz(140-140*0.55));g.stroke();}
+ g.fillStyle='#e2d3b8';g.beginPath();g.moveTo(sx(P[0][0]),sz(-8));P.forEach(([x,z])=>g.lineTo(sx(x),sz(z)));g.lineTo(sx(400),sz(-8));g.closePath();g.fill();
+ g.strokeStyle='#222';g.lineWidth=1.5;g.beginPath();P.forEach(([x,z],i)=>i?g.lineTo(sx(x),sz(z)):g.moveTo(sx(x),sz(z)));g.stroke();
+ // simulate image
+ const S=[];for(let i=0;i<P.length-1;i++){const [x1,z1]=P[i],[x2,z2]=P[i+1],L=Math.hypot(x2-x1,z2-z1),n=Math.max(2,Math.round(L*4)),nx=-(z2-z1)/L,nz=(x2-x1)/L;
+   for(let k=0;k<n;k++){const t=k/n;S.push([x1+t*(x2-x1),z1+t*(z2-z1),nx,nz,L/n]);}}
+ const dx=Math.sin(th),dz=-Math.cos(th),hAt=x=>{for(let i=0;i<P.length-1;i++){if(x>=P[i][0]&&x<=P[i+1][0]){const t=(x-P[i][0])/((P[i+1][0]-P[i][0])||1);return P[i][1]+t*(P[i+1][1]-P[i][1]);}}return 0;};
+ const nb=300,r0=-40*Math.sin(th)-140*Math.cos(th),r1=360*Math.sin(th),bins=new Float32Array(nb);
+ S.forEach(([x,z,nx,nz,l])=>{const r=x*Math.sin(th)-z*Math.cos(th),ill=Math.max(0,-(nx*dx+nz*dz));if(ill<=0)return;
+   let lit=true;for(let xx=x-1;xx>x-300;xx-=1){if(hAt(xx)>z+(x-xx)/Math.tan(th)+0.01){lit=false;break;}}
+   if(!lit)return;const k=Math.floor((r-r0)/(r1-r0)*nb);if(k>=0&&k<nb)bins[k]+=ill*l;});
+ const flat=Math.cos(th)/Math.sin(th)*(r1-r0)/nb;
+ const y0=372;g.fillStyle='#333';g.font='12px system-ui';g.fillText('Simulated radar image (range direction →)',10,y0-6);
+ for(let k=0;k<nb;k++){const v=Math.min(255,Math.round(bins[k]/(2*flat)*255));g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(10+k*(W-20)/nb,y0,(W-20)/nb+1,60);}
+ g.strokeStyle='#999';g.strokeRect(10,y0,W-20,60);
+ const lay=o==='b'?H*Math.cos(th):null, shadow=o==='b'?H*Math.tan(th):null;
+ const face=Math.atan2(H,o==='b'?1e-6:Wd*0.45)*180/Math.PI;
+ let s=`Front-face slope: <b>${face.toFixed(0)}°</b> against incidence <b>${(th*180/Math.PI).toFixed(0)}°</b>.<br>`;
+ s+= face>th*180/Math.PI?'<b>Layover</b>: the top is nearer the radar than the base, so it is imaged first.':'<b>Foreshortening</b>: the front slope is compressed and bright.';
+ if(o==='b')s+=`<br>Layover extent (slant range): <span class="val">${lay.toFixed(1)} m</span><br>Shadow length on the ground behind: <span class="val">${shadow.toFixed(1)} m</span>`;
+ const back=Math.atan2(H,o==='b'?1e-6:Wd*0.45)*180/Math.PI;
+ if(o==='h')s+= (back>90-th*180/Math.PI)?'<br>The back slope is steeper than 90° &minus; incidence, so it lies in <b>shadow</b>.':'<br>The back slope is lit weakly but not in shadow.';
+ document.getElementById('out').innerHTML=s;}
+['obj','th','h','w'].forEach(id=>document.getElementById(id).oninput=draw);draw();
+
+
+</script>
+</body>
+</html>

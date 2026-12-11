@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InSAR Fringe and LOS Simulator</title>
+<style>
+:root{--ink:#16202b;--quiet:#55606d;--line:#c9d3de;--pale:#eef3f8;--paper:#ffffff;--accent:#1f5fa8;--dark:#1f3b5c;--warn:#b42318;--ok:#1a7f37;--orange:#c2410c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#e6edf3;--quiet:#9aa7b4;--line:#33414f;--pale:#1b2836;--paper:#0f1720;--accent:#6ea8ff;--dark:#9cc3f0;--warn:#ff7b72;--ok:#56d364;--orange:#f0883e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Georgia,"Times New Roman",serif}
+header{background:var(--dark);color:#fff;padding:14px 18px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) header{background:#16283c}}
+header .num{font:600 12px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+header h1{font-size:21px;margin:4px 0 2px}
+header p{margin:0;opacity:.9;font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.grid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:16px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--paper)}
+.card h2{font:600 13px/1.2 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--quiet);margin:2px 0 10px}
+label{display:block;font:13px/1.3 system-ui,sans-serif;color:var(--quiet);margin:8px 0 3px}
+input[type=number],input[type=text],select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:14px/1.3 ui-monospace,Consolas,monospace}
+input[type=range]{width:100%}
+.row{display:flex;gap:6px}.row>*{flex:1}
+.dms{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:6px}
+button{font:600 13px system-ui,sans-serif;padding:7px 12px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;margin-top:10px}
+button.ghost{background:transparent;color:var(--accent)}
+table.res{width:100%;border-collapse:collapse;font:14px/1.35 ui-monospace,Consolas,monospace}
+table.res td,table.res th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.res th{font:600 12px system-ui,sans-serif;color:var(--quiet)}
+table.res td.v{text-align:right;white-space:nowrap}
+.note{font-size:13.5px;color:var(--quiet)}
+.exbar{margin-bottom:14px}.exb button{margin:0 6px 6px 0}.exb button.on{background:var(--accent);color:#fff}
+button:not(.on){background:transparent;color:var(--accent)}button.on{background:var(--accent);color:#fff}
+#exnote{margin:4px 0 0}
+table.res tr.hl td{background:#ffe9a8;font-weight:700}
+table.res td.txt{font:14px/1.45 Georgia,serif;white-space:normal}table.res td.txt p{margin:4px 0}
+#exspace .grid{grid-template-columns:minmax(260px,360px) 1fr}#sgiven textarea{width:100%;font:12px ui-monospace,monospace}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) table.res tr.hl td{background:#4a3b0c}}
+table.res tr.hl td:first-child{box-shadow:inset 4px 0 0 #d4a017}
+.try{background:var(--pale);border-radius:10px;padding:10px 14px;margin-top:16px;font-size:14px}
+.try b{color:var(--dark)}
+.warn{color:var(--warn)}.ok{color:var(--ok)}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif;font-variant-numeric:lining-nums;fill:var(--ink)}
+.chk{display:flex;align-items:center;gap:6px;font:14px system-ui,sans-serif;margin:3px 0}
+footer{max-width:1100px;margin:10px auto 30px;padding:0 16px;font-size:12px;color:var(--quiet)}
+
+.val{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+.big{font-size:18px;font-weight:650}
+.checkrow{display:flex;gap:6px;align-items:center;font:14px system-ui,sans-serif;color:var(--ink);margin:3px 0}
+.checkrow input{width:auto}
+canvas{max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff;display:block}
+.how ol{margin:4px 0 0 18px;padding:0}.how li{margin:2px 0}
+textarea{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:13px/1.35 ui-monospace,Consolas,monospace}
+#explore > .grid > div > .card + .card{margin-top:12px}
+.stack > .card + .card{margin-top:12px}
+#explore > .card{margin-bottom:14px}
+#explore > .grid{margin-bottom:14px}
+</style>
+</head>
+<body>
+<header><div class="num">App 8 &middot; Chapter 13</div><h1>InSAR Fringe and LOS Simulator</h1><p>Fringes, line of sight, wavelength, ascending and descending passes, and atmospheric delay for a subsidence bowl.</p></header>
+<main>
+
+<div id="explore">
+<div class="card how" style="margin-bottom:14px"><h2>How to use</h2><ol><li>Create a subsidence bowl by setting its depth (vertical) and radius. Add an east&ndash;west movement if you wish.</li>
+<li>Choose the radar band and the pass. The app projects the movement onto the line of sight (LOS) and draws the wrapped interferogram.</li>
+<li>Count the fringes: each complete colour cycle is half a wavelength of LOS movement. Add atmosphere to see why single interferograms mislead.</li></ol></div>
+<div class="grid"><div class="card">
+<label>Bowl depth (vertical): <span class="val" id="dv"></span></label><input type="range" id="d" min="0" max="300" value="40">
+<label>Bowl radius: <span class="val" id="rv"></span></label><input type="range" id="r" min="100" max="1500" step="50" value="600">
+<label>East&ndash;west movement at centre: <span class="val" id="ev"></span></label><input type="range" id="e" min="-50" max="50" value="0">
+<label>Radar band</label><select id="band"><option value="31">X-band (3.1 cm)</option><option value="55.5" selected>C-band, Sentinel-1 (5.55 cm)</option><option value="94">S-band, NISAR (9.4 cm)</option><option value="240">L-band, NISAR (24 cm)</option></select>
+<label>Pass</label><select id="pass"><option value="1">Ascending (looking east)</option><option value="-1">Descending (looking west)</option></select>
+<label>Incidence angle: <span class="val" id="tv"></span></label><input type="range" id="th" min="20" max="46" value="39">
+<label>Atmospheric delay (random): <span class="val" id="av"></span></label><input type="range" id="atm" min="0" max="30" value="0">
+<label>Display</label><select id="disp"><option value="w">Wrapped fringes</option><option value="u">Unwrapped LOS displacement</option></select>
+</div><div><div class="card"><canvas id="cv" width="520" height="520"></canvas></div>
+<div class="card"><div id="out"></div></div></div></div>
+<div class="try"><b>Try this.</b> Create a bowl 40 mm deep. Count the fringes for Sentinel-1 (about 1.1) and for NISAR L-band (about 0.3). Then add an east&ndash;west movement and switch between ascending and descending: the pattern changes, so converting line of sight to vertical would be wrong.</div>
+</div>
+</main>
+<footer>Companion app to <i>Remote Sensing from the Ground Up</i> by Yam Khoon Tor. &copy; 2026 Yam Khoon Tor. A teaching aid, provided without warranty: check results independently before use in survey work. The scenes and data in the apps are simulated. &middot; <a href="../index.html">All apps</a></footer>
+<script>
+"use strict";
+
+const N=260,EXT=2000; // 4 km square, 15.4 m pixels
+let atmField=null;
+function makeAtm(){const r=(function(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}})(9);
+ const f=new Float32Array(N*N);const waves=[];for(let k=0;k<25;k++)waves.push([r()*2*Math.PI,(r()-.5)*0.03,(r()-.5)*0.03,r()]);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){let s=0;waves.forEach(([p,kx,ky,a])=>s+=a*Math.sin(kx*x+ky*y+p));f[y*N+x]=s/3;}return f;}
+atmField=makeAtm();
+function hsv(h){const k=n=>(n+h*6)%6,f=n=>1-Math.max(0,Math.min(k(n),4-k(n),1));return [f(5)*255,f(3)*255,f(1)*255];}
+function draw(){
+ const D=+document.getElementById('d').value,R=+document.getElementById('r').value,E=+document.getElementById('e').value,lam=+document.getElementById('band').value,
+ look=+document.getElementById('pass').value,th=+document.getElementById('th').value*Math.PI/180,A=+document.getElementById('atm').value,disp=document.getElementById('disp').value;
+ [['dv',D+' mm'],['rv',R+' m'],['ev',E+' mm'],['tv',(th*180/Math.PI).toFixed(0)+'°'],['av',A+' mm']].forEach(([i,t])=>document.getElementById(i).textContent=t);
+ const img=new ImageData(N,N),los=new Float32Array(N*N);let mn=1e9,mx=-1e9;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const X=(x/N-.5)*2*EXT,Y=(y/N-.5)*2*EXT,w=Math.exp(-(X*X+Y*Y)/(2*(R/2)**2));
+   const dU=-D*w,dE=E*w*(X>=0?1:-1)*Math.min(1,Math.abs(X)/(R/2));
+   // LOS change, positive = movement away from the satellite (range increase)
+   const l=-dU*Math.cos(th)+look*dE*Math.sin(th)+A*atmField[y*N+x];los[y*N+x]=l;mn=Math.min(mn,l);mx=Math.max(mx,l);}
+ for(let i=0;i<N*N;i++){let c;if(disp==='w'){const ph=((los[i]/(lam/2))%1+1)%1;c=hsv(ph);}else{const t=(los[i]-mn)/((mx-mn)||1);c=[68+t*185,1+t*230,84+t*(-50)];}
+   img.data.set([c[0],c[1],c[2],255],i*4);}
+ const t=document.createElement('canvas');t.width=N;t.height=N;t.getContext('2d').putImageData(img,0,0);
+ const g=document.getElementById('cv').getContext('2d');g.drawImage(t,0,0,520,520);
+ g.fillStyle='rgba(255,255,255,.85)';g.fillRect(8,490,140,22);g.fillStyle='#000';g.fillRect(14,503,130,3);g.font='12px system-ui';g.fillText('1 km',62,500);
+ g.fillStyle='rgba(255,255,255,.85)';g.fillRect(430,8,82,24);g.fillStyle='#000';g.fillText(look>0?'looks east →':'← looks west',436,24);
+ const cLos=-(-D)*Math.cos(th),fr=Math.abs(cLos)/(lam/2);
+ document.getElementById('out').innerHTML=
+ `Vertical movement at centre: <span class="val">${(-D).toFixed(0)} mm</span><br>
+  LOS change at centre (vertical part only): <span class="val">${cLos.toFixed(1)} mm</span> (D &times; cos θ, positive = away from the satellite)<br>
+  One fringe = λ/2 = <span class="val">${(lam/2).toFixed(1)} mm</span> of LOS movement<br>
+  Fringes from edge to centre: <span class="big">${fr.toFixed(1)}</span><br>
+  Back to vertical: d<sub>vert</sub> = d<sub>LOS</sub> / cos θ = ${cLos.toFixed(1)} / ${Math.cos(th).toFixed(3)} = ${(cLos/Math.cos(th)).toFixed(1)} mm
+  ${E!==0?'<br><b>East&ndash;west movement makes the pattern lopsided, and it flips between ascending and descending passes. Converting LOS to vertical is then wrong.</b>':''}
+  ${A>0?'<br><b>Atmospheric delay adds fringes that are not ground movement.</b>':''}`;}
+['d','r','e','band','pass','th','atm','disp'].forEach(id=>document.getElementById(id).oninput=draw);draw();
+
+
+</script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accuracy Matrix Tool</title>
+<style>
+:root{--ink:#16202b;--quiet:#55606d;--line:#c9d3de;--pale:#eef3f8;--paper:#ffffff;--accent:#1f5fa8;--dark:#1f3b5c;--warn:#b42318;--ok:#1a7f37;--orange:#c2410c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#e6edf3;--quiet:#9aa7b4;--line:#33414f;--pale:#1b2836;--paper:#0f1720;--accent:#6ea8ff;--dark:#9cc3f0;--warn:#ff7b72;--ok:#56d364;--orange:#f0883e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Georgia,"Times New Roman",serif}
+header{background:var(--dark);color:#fff;padding:14px 18px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) header{background:#16283c}}
+header .num{font:600 12px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+header h1{font-size:21px;margin:4px 0 2px}
+header p{margin:0;opacity:.9;font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.grid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:16px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--paper)}
+.card h2{font:600 13px/1.2 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--quiet);margin:2px 0 10px}
+label{display:block;font:13px/1.3 system-ui,sans-serif;color:var(--quiet);margin:8px 0 3px}
+input[type=number],input[type=text],select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:14px/1.3 ui-monospace,Consolas,monospace}
+input[type=range]{width:100%}
+.row{display:flex;gap:6px}.row>*{flex:1}
+.dms{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:6px}
+button{font:600 13px system-ui,sans-serif;padding:7px 12px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;margin-top:10px}
+button.ghost{background:transparent;color:var(--accent)}
+table.res{width:100%;border-collapse:collapse;font:14px/1.35 ui-monospace,Consolas,monospace}
+table.res td,table.res th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.res th{font:600 12px system-ui,sans-serif;color:var(--quiet)}
+table.res td.v{text-align:right;white-space:nowrap}
+.note{font-size:13.5px;color:var(--quiet)}
+.exbar{margin-bottom:14px}.exb button{margin:0 6px 6px 0}.exb button.on{background:var(--accent);color:#fff}
+button:not(.on){background:transparent;color:var(--accent)}button.on{background:var(--accent);color:#fff}
+#exnote{margin:4px 0 0}
+table.res tr.hl td{background:#ffe9a8;font-weight:700}
+table.res td.txt{font:14px/1.45 Georgia,serif;white-space:normal}table.res td.txt p{margin:4px 0}
+#exspace .grid{grid-template-columns:minmax(260px,360px) 1fr}#sgiven textarea{width:100%;font:12px ui-monospace,monospace}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) table.res tr.hl td{background:#4a3b0c}}
+table.res tr.hl td:first-child{box-shadow:inset 4px 0 0 #d4a017}
+.try{background:var(--pale);border-radius:10px;padding:10px 14px;margin-top:16px;font-size:14px}
+.try b{color:var(--dark)}
+.warn{color:var(--warn)}.ok{color:var(--ok)}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif;font-variant-numeric:lining-nums;fill:var(--ink)}
+.chk{display:flex;align-items:center;gap:6px;font:14px system-ui,sans-serif;margin:3px 0}
+footer{max-width:1100px;margin:10px auto 30px;padding:0 16px;font-size:12px;color:var(--quiet)}
+
+.val{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+.big{font-size:18px;font-weight:650}
+.checkrow{display:flex;gap:6px;align-items:center;font:14px system-ui,sans-serif;color:var(--ink);margin:3px 0}
+.checkrow input{width:auto}
+canvas{max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff;display:block}
+.how ol{margin:4px 0 0 18px;padding:0}.how li{margin:2px 0}
+textarea{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:13px/1.35 ui-monospace,Consolas,monospace}
+#explore > .grid > div > .card + .card{margin-top:12px}
+.stack > .card + .card{margin-top:12px}
+#explore > .card{margin-bottom:14px}
+#explore > .grid{margin-bottom:14px}
+</style>
+</head>
+<body>
+<header><div class="num">App 5 &middot; Chapter 8</div><h1>Accuracy Matrix Tool</h1><p>The error matrix: overall, producer's and user's accuracy, and kappa, from independent check points.</p></header>
+<main>
+<div class="card exbar"><h2>Worked examples in the book</h2><div class="exb"><button class="ghost" onclick="EX(0)">Example 8.1</button> <button class="ghost" id="bexp" onclick="EXPLORE()">Explore: all inputs and results</button></div><p class="note" id="exnote">Change any input and every result updates.</p></div><div class="card" id="bookvals" style="display:none;margin-bottom:14px"><h2>The book's values</h2><p class="note" id="bvtext" style="margin:0"></p></div>
+<div id="explore">
+<div class="card how" style="margin-bottom:14px"><h2>How to use</h2><ol><li>Rows are the classes on the map; columns are the reference (true) classes from independent check points.</li>
+<li>Type counts into the matrix, or load the example from Worked Example 8.1. Results update as you type.</li>
+<li>Try moving points from an off-diagonal cell onto the diagonal and watch overall accuracy and kappa change.</li></ol></div>
+<div class="card"><div class="row">
+<label style="margin:0">Number of classes</label><select id="nc" style="width:80px"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select>
+<button id="ex">Load Worked Example 8.1</button><button class="secondary" id="clr">Clear</button></div>
+<div style="overflow-x:auto;margin-top:10px"><table class="res" id="mat"></table></div></div>
+<div class="card"><h2>Results</h2><div id="out"></div></div>
+<div class="try"><b>Try this.</b> Move five points from the built-up/bare confusion onto the diagonal: overall accuracy rises by 2.5 percentage points and kappa rises with it. Then set all off-diagonal cells to zero and see kappa reach 1.</div>
+</div>
+</main>
+<footer>Companion app to <i>Remote Sensing from the Ground Up</i> by Yam Khoon Tor. &copy; 2026 Yam Khoon Tor. A teaching aid, provided without warranty: check results independently before use in survey work. The scenes and data in the apps are simulated. &middot; <a href="../index.html">All apps</a></footer>
+<script>
+"use strict";
+
+let names=['Water','Vegetation','Built-up','Bare'], M=[[48,0,1,1],[0,52,3,2],[1,2,44,6],[1,1,4,34]];
+function build(){const n=names.length;
+ let h='<tr><th>Map \\ Reference</th>'+names.map((c,j)=>`<th><input type="text" value="${c}" data-n="${j}" style="width:90px"></th>`).join('')+'<th>Row total</th><th>User\'s accuracy</th></tr>';
+ for(let i=0;i<n;i++){h+=`<tr><td><b>${names[i]}</b></td>`+names.map((_,j)=>`<td><input type="number" min="0" value="${M[i][j]}" data-i="${i}" data-j="${j}" style="width:70px;text-align:right${i===j?';background:var(--pale)':''}"></td>`).join('')+`<td id="rt${i}"></td><td id="ua${i}"></td></tr>`;}
+ h+='<tr><td><b>Column total</b></td>'+names.map((_,j)=>`<td id="ct${j}"></td>`).join('')+'<td id="tt"></td><td></td></tr>';
+ h+='<tr><td><b>Producer\'s accuracy</b></td>'+names.map((_,j)=>`<td id="pa${j}"></td>`).join('')+'<td></td><td></td></tr>';
+ document.getElementById('mat').innerHTML=h;
+ document.querySelectorAll('#mat input[type=number]').forEach(e=>e.oninput=()=>{M[+e.dataset.i][+e.dataset.j]=Math.max(0,+e.value||0);calc();});
+ document.querySelectorAll('#mat input[type=text]').forEach(e=>e.oninput=()=>{names[+e.dataset.n]=e.value;});
+ calc();}
+function calc(){const n=names.length;let N=0,d=0;const rt=[],ct=[];
+ for(let i=0;i<n;i++){rt[i]=M[i].reduce((a,b)=>a+b,0);}
+ for(let j=0;j<n;j++){ct[j]=M.reduce((a,r)=>a+r[j],0);}
+ N=rt.reduce((a,b)=>a+b,0);for(let i=0;i<n;i++)d+=M[i][i];
+ const pct=x=>isFinite(x)?(100*x).toFixed(1)+'%':'&ndash;';
+ for(let i=0;i<n;i++){document.getElementById('rt'+i).textContent=rt[i];document.getElementById('ua'+i).innerHTML=pct(M[i][i]/rt[i]);}
+ for(let j=0;j<n;j++){document.getElementById('ct'+j).textContent=ct[j];document.getElementById('pa'+j).innerHTML=pct(M[j][j]/ct[j]);}
+ document.getElementById('tt').textContent=N;
+ const po=d/N;let pe=0;for(let i=0;i<n;i++)pe+=rt[i]*ct[i];pe/=N*N;const k=(po-pe)/(1-pe);
+ let worst=null;for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(i!==j&&(!worst||M[i][j]>worst[0]))worst=[M[i][j],i,j];
+ document.getElementById('out').innerHTML=
+ `<table class="res"><tr><th>Quantity</th><th>Value</th></tr>
+  <tr><td>Overall accuracy = ${d} / ${N}</td><td class="v">${pct(po)}</td></tr>
+  <tr><td>Chance agreement pₑ = Σ(row total × column total) / N²</td><td class="v">${pe.toFixed(3)}</td></tr>
+  <tr><td>Kappa = (pₒ − pₑ) / (1 − pₑ)</td><td class="v">${isFinite(k)?k.toFixed(3):'&ndash;'}</td></tr></table>
+  ${worst&&worst[0]>0?`<p class="note">Largest confusion: ${worst[0]} reference <b>${names[worst[2]]}</b> points were mapped as <b>${names[worst[1]]}</b>.</p>`:''}
+  <p class="note">User's accuracy matters to someone using the map; producer's accuracy tells how much of each true class the map captured. Report the full matrix, not kappa alone.</p>`;}
+document.getElementById('nc').onchange=e=>{const n=+e.target.value;const def=['Water','Vegetation','Built-up','Bare','Class 5','Class 6'];
+ names=def.slice(0,n);M=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i===j?20:0));build();};
+document.getElementById('ex').onclick=()=>{names=['Water','Vegetation','Built-up','Bare'];M=[[48,0,1,1],[0,52,3,2],[1,2,44,6],[1,1,4,34]];document.getElementById('nc').value='4';build();};
+document.getElementById('clr').onclick=()=>{M=M.map(r=>r.map(()=>0));build();};
+build();
+
+const EXS = [{load: function(){document.getElementById('ex').click();}, book: "Overall accuracy 178/200 = 89.0%; chance agreement p\u2091 = 0.253; kappa = 0.85. User's accuracies 96.0%, 91.2%, 83.0%, 85.0%; producer's accuracies 96.0%, 94.5%, 84.6%, 79.1% (Worked Example 8.1).", hl: ["Overall accuracy", "Chance agreement", "Kappa", "Producer's accuracy"]}];
+let HL = [], CUR = -1;
+function hl(){
+  document.querySelectorAll("table.res tr").forEach(tr => tr.classList.remove("hl"));
+  if (!HL.length) return;
+  document.querySelectorAll("#explore table.res tr").forEach(tr => { const td = tr.querySelector("td"); if (!td) return;
+    const lab = td.textContent.trim(); if (HL.some(h => lab.startsWith(h))) tr.classList.add("hl"); });
+}
+function EX(i){
+  CUR = i; EXS[i].load(); HL = EXS[i].hl || [];
+  document.querySelectorAll(".exb button").forEach((b, j) => b.classList.toggle("on", j === i));
+  document.getElementById("bookvals").style.display = ""; document.getElementById("bvtext").innerHTML = EXS[i].book;
+  document.getElementById("exnote").textContent = "The highlighted rows are the book's results. Change any input and every result updates.";
+  setTimeout(hl, 0);
+}
+function EXPLORE(){
+  CUR = -1; HL = []; hl(); document.getElementById("bookvals").style.display = "none";
+  document.querySelectorAll(".exb button").forEach(b => b.classList.toggle("on", b.id === "bexp"));
+  document.getElementById("exnote").textContent = "Change any input and every result updates. Press an example to return to its solution.";
+}
+document.addEventListener("input", () => setTimeout(hl, 0));
+document.addEventListener("change", () => setTimeout(hl, 0));
+window.addEventListener("load", () => { if (typeof EXS !== "undefined" && EXS.length) EX(0); });
+
+</script>
+</body>
+</html>

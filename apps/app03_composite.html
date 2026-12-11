@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Band Composite Builder</title>
+<style>
+:root{--ink:#16202b;--quiet:#55606d;--line:#c9d3de;--pale:#eef3f8;--paper:#ffffff;--accent:#1f5fa8;--dark:#1f3b5c;--warn:#b42318;--ok:#1a7f37;--orange:#c2410c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#e6edf3;--quiet:#9aa7b4;--line:#33414f;--pale:#1b2836;--paper:#0f1720;--accent:#6ea8ff;--dark:#9cc3f0;--warn:#ff7b72;--ok:#56d364;--orange:#f0883e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Georgia,"Times New Roman",serif}
+header{background:var(--dark);color:#fff;padding:14px 18px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) header{background:#16283c}}
+header .num{font:600 12px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+header h1{font-size:21px;margin:4px 0 2px}
+header p{margin:0;opacity:.9;font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.grid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:16px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--paper)}
+.card h2{font:600 13px/1.2 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--quiet);margin:2px 0 10px}
+label{display:block;font:13px/1.3 system-ui,sans-serif;color:var(--quiet);margin:8px 0 3px}
+input[type=number],input[type=text],select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:14px/1.3 ui-monospace,Consolas,monospace}
+input[type=range]{width:100%}
+.row{display:flex;gap:6px}.row>*{flex:1}
+.dms{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:6px}
+button{font:600 13px system-ui,sans-serif;padding:7px 12px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;margin-top:10px}
+button.ghost{background:transparent;color:var(--accent)}
+table.res{width:100%;border-collapse:collapse;font:14px/1.35 ui-monospace,Consolas,monospace}
+table.res td,table.res th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.res th{font:600 12px system-ui,sans-serif;color:var(--quiet)}
+table.res td.v{text-align:right;white-space:nowrap}
+.note{font-size:13.5px;color:var(--quiet)}
+.exbar{margin-bottom:14px}.exb button{margin:0 6px 6px 0}.exb button.on{background:var(--accent);color:#fff}
+button:not(.on){background:transparent;color:var(--accent)}button.on{background:var(--accent);color:#fff}
+#exnote{margin:4px 0 0}
+table.res tr.hl td{background:#ffe9a8;font-weight:700}
+table.res td.txt{font:14px/1.45 Georgia,serif;white-space:normal}table.res td.txt p{margin:4px 0}
+#exspace .grid{grid-template-columns:minmax(260px,360px) 1fr}#sgiven textarea{width:100%;font:12px ui-monospace,monospace}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) table.res tr.hl td{background:#4a3b0c}}
+table.res tr.hl td:first-child{box-shadow:inset 4px 0 0 #d4a017}
+.try{background:var(--pale);border-radius:10px;padding:10px 14px;margin-top:16px;font-size:14px}
+.try b{color:var(--dark)}
+.warn{color:var(--warn)}.ok{color:var(--ok)}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif;font-variant-numeric:lining-nums;fill:var(--ink)}
+.chk{display:flex;align-items:center;gap:6px;font:14px system-ui,sans-serif;margin:3px 0}
+footer{max-width:1100px;margin:10px auto 30px;padding:0 16px;font-size:12px;color:var(--quiet)}
+
+.val{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+.big{font-size:18px;font-weight:650}
+.checkrow{display:flex;gap:6px;align-items:center;font:14px system-ui,sans-serif;color:var(--ink);margin:3px 0}
+.checkrow input{width:auto}
+canvas{max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff;display:block}
+.how ol{margin:4px 0 0 18px;padding:0}.how li{margin:2px 0}
+textarea{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:13px/1.35 ui-monospace,Consolas,monospace}
+#explore > .grid > div > .card + .card{margin-top:12px}
+.stack > .card + .card{margin-top:12px}
+#explore > .card{margin-bottom:14px}
+#explore > .grid{margin-bottom:14px}
+</style>
+</head>
+<body>
+<header><div class="num">App 3 &middot; Chapter 6</div><h1>Band Composite Builder</h1><p>True-colour, false-colour infrared and SWIR composites of a simulated Sentinel-2 scene, with the reflectances of any pixel.</p></header>
+<main>
+
+<div id="explore">
+<div class="card how" style="margin-bottom:14px"><h2>How to use</h2><ol><li>The scene is a simulated Sentinel-2 image (10 m pixels) of a coastal town with a housing estate, a forest, reclaimed land and a recently cleared site.</li>
+<li>Choose a preset or assign any band to the red, green and blue screen channels.</li>
+<li>Change the percentage clip to see how the contrast stretch alters the display, not the data. Move the pointer over the image to read the reflectances.</li>
+<li>Find the cleared site in each composite and note which composite shows it best.</li></ol></div>
+<div class="grid"><div class="card">
+<label>Preset</label><select id="preset">
+<option value="2,1,0">True colour (B4-B3-B2)</option><option value="3,2,1">False-colour infrared (B8-B4-B3)</option>
+<option value="5,3,2">SWIR composite (B12-B8-B4)</option><option value="5,4,2">Urban (B12-B11-B4)</option></select>
+<label>Red channel</label><select id="r"></select>
+<label>Green channel</label><select id="g"></select>
+<label>Blue channel</label><select id="b"></select>
+<label>Percentage clip: <span class="val" id="cv2"></span></label><input type="range" id="clip" min="0" max="10" step="0.5" value="2">
+<label>Year</label><select id="yr"><option>2025</option><option>2020</option></select>
+<div class="card" style="margin-top:10px"><div id="probe" class="note">Point at the image to read values.</div></div>
+</div><div class="card"><canvas id="cv" width="640" height="640"></canvas></div></div>
+<div class="try"><b>Try this.</b> Build the four preset composites and find the recently cleared site in each. In the false-colour infrared composite it stands out at once, because the vegetation signal around it is bright and the bare ground is not.</div>
+</div>
+</main>
+<footer>Companion app to <i>Remote Sensing from the Ground Up</i> by Yam Khoon Tor. &copy; 2026 Yam Khoon Tor. A teaching aid, provided without warranty: check results independently before use in survey work. The scenes and data in the apps are simulated. &middot; <a href="../index.html">All apps</a></footer>
+<script>
+"use strict";
+
+const SCENE_N = 160;
+const CLASS_NAMES = ['Sea','Sand','Reclaimed fill','Forest','Grass','Built-up','Road','Pond','Cleared site'];
+const BAND_NAMES = ['B2 blue','B3 green','B4 red','B8 NIR','B11 SWIR1','B12 SWIR2'];
+const REFL = [
+ [.06,.05,.03,.02,.010,.010],[.20,.24,.28,.32,.380,.330],[.12,.15,.19,.24,.300,.270],
+ [.03,.06,.03,.38,.170,.080],[.04,.08,.05,.30,.200,.110],[.14,.15,.16,.20,.240,.220],
+ [.10,.11,.12,.14,.160,.150],[.05,.06,.04,.03,.020,.015],[.13,.16,.21,.25,.330,.300]];
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function gauss(r){let u=0,v=0;while(u===0)u=r();while(v===0)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function sceneClasses(year){
+  const N=SCENE_N, c=new Uint8Array(N*N);
+  let minCoast=1e9;
+  for(let y=0;y<N;y++){const coast=112+10*Math.sin(y/23);minCoast=Math.min(minCoast,coast);
+    for(let x=0;x<N;x++){let k=4;
+      if(x>coast)k=0; else if(x>coast-4)k=1;
+      const reach=year===2020?20:38;
+      if(y>70&&y<135&&x>coast-2&&x<coast+reach)k=2;
+      c[y*N+x]=k;}}
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    if((x<55&&y>100)||((x-30)**2+(y-120)**2)<200)c[y*N+x]=3;}
+  for(let by=12;by<62;by+=12)for(let bx=10;bx<70;bx+=12)for(let y=by;y<by+6;y++)for(let x=bx;x<bx+8;x++)c[y*N+x]=5;
+  for(let y=66;y<69;y++)for(let x=0;x<Math.floor(minCoast)-2;x++)c[y*N+x]=6;
+  for(let y=0;y<N;y++)for(let x=72;x<75;x++)if(c[y*N+x]!==0)c[y*N+x]=6;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(((x-92)**2/90+(y-30)**2/40)<1)c[y*N+x]=7;
+  if(year===2025)for(let y=82;y<108;y++)for(let x=80;x<104;x++)c[y*N+x]=8;
+  return c;
+}
+function sceneBands(year){
+  const N=SCENE_N, c=sceneClasses(year), r=mulberry(year+1), B=[];
+  for(let b=0;b<6;b++){const raw=new Float32Array(N*N);
+    for(let i=0;i<N*N;i++)raw[i]=REFL[c[i]][b]*(1+0.06*gauss(r));
+    const sm=new Float32Array(N*N);
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){let s=0,n=0;
+      for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){const yy=Math.min(N-1,y+dy),xx=Math.min(N-1,x+dx);s+=raw[yy*N+xx];n++;}
+      sm[y*N+x]=Math.max(0,s/n);}
+    B.push(sm);}
+  return {bands:B,classes:c};
+}
+function percentile(arr,p){const a=Array.from(arr).sort((x,y)=>x-y);return a[Math.min(a.length-1,Math.max(0,Math.round(p/100*(a.length-1))))];}
+
+let S=sceneBands(2025);
+['r','g','b'].forEach(id=>{const s=document.getElementById(id);BAND_NAMES.forEach((n,i)=>s.add(new Option(n,i)));});
+function setPreset(){const v=document.getElementById('preset').value.split(',');['r','g','b'].forEach((id,k)=>document.getElementById(id).value=v[k]);draw();}
+function draw(){
+ const ch=['r','g','b'].map(id=>+document.getElementById(id).value),clip=+document.getElementById('clip').value;
+ document.getElementById('cv2').textContent=clip+'% to '+(100-clip)+'%';
+ const N=SCENE_N,img=new ImageData(N,N);
+ ch.forEach((b,k)=>{const a=S.bands[b],lo=percentile(a,clip),hi=percentile(a,100-clip);
+   for(let i=0;i<N*N;i++)img.data[i*4+k]=Math.max(0,Math.min(255,(a[i]-lo)/(hi-lo||1)*255));});
+ for(let i=0;i<N*N;i++)img.data[i*4+3]=255;
+ const t=document.createElement('canvas');t.width=N;t.height=N;t.getContext('2d').putImageData(img,0,0);
+ const g=document.getElementById('cv').getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(t,0,0,640,640);
+}
+document.getElementById('preset').onchange=setPreset;
+['r','g','b','clip'].forEach(id=>document.getElementById(id).oninput=draw);
+document.getElementById('yr').onchange=e=>{S=sceneBands(+e.target.value);draw();};
+document.getElementById('cv').onmousemove=e=>{const r=e.target.getBoundingClientRect();
+ const x=Math.floor((e.clientX-r.left)/r.width*SCENE_N),y=Math.floor((e.clientY-r.top)/r.height*SCENE_N);if(x<0||y<0||x>=SCENE_N||y>=SCENE_N)return;
+ const i=y*SCENE_N+x;document.getElementById('probe').innerHTML=`Pixel (${x}, ${y}) &middot; <b>${CLASS_NAMES[S.classes[i]]}</b><br>`+
+ BAND_NAMES.map((n,b)=>`${n}: <span class="val">${S.bands[b][i].toFixed(3)}</span>`).join('<br>');};
+setPreset();
+
+
+</script>
+</body>
+</html>

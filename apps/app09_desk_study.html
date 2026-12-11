@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desk-Study Checklist</title>
+<style>
+:root{--ink:#16202b;--quiet:#55606d;--line:#c9d3de;--pale:#eef3f8;--paper:#ffffff;--accent:#1f5fa8;--dark:#1f3b5c;--warn:#b42318;--ok:#1a7f37;--orange:#c2410c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#e6edf3;--quiet:#9aa7b4;--line:#33414f;--pale:#1b2836;--paper:#0f1720;--accent:#6ea8ff;--dark:#9cc3f0;--warn:#ff7b72;--ok:#56d364;--orange:#f0883e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Georgia,"Times New Roman",serif}
+header{background:var(--dark);color:#fff;padding:14px 18px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) header{background:#16283c}}
+header .num{font:600 12px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+header h1{font-size:21px;margin:4px 0 2px}
+header p{margin:0;opacity:.9;font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.grid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:16px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--paper)}
+.card h2{font:600 13px/1.2 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--quiet);margin:2px 0 10px}
+label{display:block;font:13px/1.3 system-ui,sans-serif;color:var(--quiet);margin:8px 0 3px}
+input[type=number],input[type=text],select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:14px/1.3 ui-monospace,Consolas,monospace}
+input[type=range]{width:100%}
+.row{display:flex;gap:6px}.row>*{flex:1}
+.dms{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:6px}
+button{font:600 13px system-ui,sans-serif;padding:7px 12px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;margin-top:10px}
+button.ghost{background:transparent;color:var(--accent)}
+table.res{width:100%;border-collapse:collapse;font:14px/1.35 ui-monospace,Consolas,monospace}
+table.res td,table.res th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.res th{font:600 12px system-ui,sans-serif;color:var(--quiet)}
+table.res td.v{text-align:right;white-space:nowrap}
+.note{font-size:13.5px;color:var(--quiet)}
+.exbar{margin-bottom:14px}.exb button{margin:0 6px 6px 0}.exb button.on{background:var(--accent);color:#fff}
+button:not(.on){background:transparent;color:var(--accent)}button.on{background:var(--accent);color:#fff}
+#exnote{margin:4px 0 0}
+table.res tr.hl td{background:#ffe9a8;font-weight:700}
+table.res td.txt{font:14px/1.45 Georgia,serif;white-space:normal}table.res td.txt p{margin:4px 0}
+#exspace .grid{grid-template-columns:minmax(260px,360px) 1fr}#sgiven textarea{width:100%;font:12px ui-monospace,monospace}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) table.res tr.hl td{background:#4a3b0c}}
+table.res tr.hl td:first-child{box-shadow:inset 4px 0 0 #d4a017}
+.try{background:var(--pale);border-radius:10px;padding:10px 14px;margin-top:16px;font-size:14px}
+.try b{color:var(--dark)}
+.warn{color:var(--warn)}.ok{color:var(--ok)}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif;font-variant-numeric:lining-nums;fill:var(--ink)}
+.chk{display:flex;align-items:center;gap:6px;font:14px system-ui,sans-serif;margin:3px 0}
+footer{max-width:1100px;margin:10px auto 30px;padding:0 16px;font-size:12px;color:var(--quiet)}
+
+.val{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+.big{font-size:18px;font-weight:650}
+.checkrow{display:flex;gap:6px;align-items:center;font:14px system-ui,sans-serif;color:var(--ink);margin:3px 0}
+.checkrow input{width:auto}
+canvas{max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff;display:block}
+.how ol{margin:4px 0 0 18px;padding:0}.how li{margin:2px 0}
+textarea{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:13px/1.35 ui-monospace,Consolas,monospace}
+#explore > .grid > div > .card + .card{margin-top:12px}
+.stack > .card + .card{margin-top:12px}
+#explore > .card{margin-bottom:14px}
+#explore > .grid{margin-bottom:14px}
+</style>
+</head>
+<body>
+<header><div class="num">App 9 &middot; Chapter 15</div><h1>Desk-Study Checklist</h1><p>The desk-study checklist of Section 15.3, with notes, kept in this browser and exported as a text summary.</p></header>
+<main>
+
+<div id="explore">
+<div class="card how" style="margin-bottom:14px"><h2>How to use</h2><ol><li>Enter the project details, then mark each item <i>Done</i>, <i>Not applicable</i> or <i>To do</i> and add a short note.</li>
+<li>Your entries are kept in this browser on this computer only. Clear them with <b>Reset</b>.</li>
+<li><b>Export</b> saves a text summary you can paste into the desk-study report; <b>Print</b> gives a paper copy.</li></ol></div>
+<div class="card"><div class="grid" style="grid-template-columns:1fr 1fr 1fr">
+<div><label>Project</label><input type="text" id="proj"></div><div><label>Site / area</label><input type="text" id="site"></div><div><label>Prepared by and date</label><input type="text" id="by"></div></div></div>
+<div class="card"><table class="res" id="tab"></table>
+<p class="big" id="prog" style="margin-top:10px"></p>
+<button id="exp">Export summary (.txt)</button><button class="secondary" onclick="window.print()">Print</button><button class="secondary" id="rst">Reset</button></div>
+<div class="try"><b>Try this.</b> Prepare a two-page desk study of a site you know, covering history and land cover only. Mark the items you completed, mark the rest not applicable, and paste the exported summary into your report.</div>
+</div>
+</main>
+<footer>Companion app to <i>Remote Sensing from the Ground Up</i> by Yam Khoon Tor. &copy; 2026 Yam Khoon Tor. A teaching aid, provided without warranty: check results independently before use in survey work. The scenes and data in the apps are simulated. &middot; <a href="../index.html">All apps</a></footer>
+<script>
+"use strict";
+const ITEMS=["Client questions written down and agreed", "Area of interest and buffer defined in SVY21", "Existing survey, geological and planning information collected", "Historical images selected for at least four dates", "Current Sentinel-2 composite, cloud-masked", "Land-cover or index maps with thresholds recorded", "DEM selected, datum stated, accuracy tested on available benchmarks", "Drainage paths and catchments derived", "Past flood events checked in the Sentinel-1 archive", "InSAR screening ordered and coherence checked", "InSAR compared with any levelling or GNSS", "Uncertainties stated for every map", "Recommendations for field survey and investigation listed", "Data sources, dates and processing recorded in the project README"];
+const KEY='rsgu-desk-study';let st={proj:'',site:'',by:'',items:ITEMS.map(()=>({s:'To do',n:''}))};
+try{const v=localStorage.getItem(KEY);if(v){const o=JSON.parse(v);if(o.items&&o.items.length===ITEMS.length)st=o;}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
+function build(){['proj','site','by'].forEach(k=>{const e=document.getElementById(k);e.value=st[k];e.oninput=()=>{st[k]=e.value;save();};});
+ let h='<tr><th>#</th><th>Item</th><th>Status</th><th>Note</th></tr>';
+ ITEMS.forEach((t,i)=>{h+=`<tr><td>${i+1}</td><td style="text-align:left">${t}</td><td><select data-i="${i}" style="width:140px">${['To do','Done','Not applicable'].map(o=>`<option ${st.items[i].s===o?'selected':''}>${o}</option>`).join('')}</select></td><td><input type="text" data-n="${i}" value="${st.items[i].n.replace(/"/g,'&quot;')}"></td></tr>`;});
+ document.getElementById('tab').innerHTML=h;
+ document.querySelectorAll('#tab select').forEach(e=>e.onchange=()=>{st.items[+e.dataset.i].s=e.value;save();prog();});
+ document.querySelectorAll('#tab input').forEach(e=>e.oninput=()=>{st.items[+e.dataset.n].n=e.value;save();});prog();}
+function prog(){const d=st.items.filter(x=>x.s==='Done').length,na=st.items.filter(x=>x.s==='Not applicable').length;
+ document.getElementById('prog').textContent=`${d} done, ${na} not applicable, ${ITEMS.length-d-na} to do`;}
+document.getElementById('exp').onclick=()=>{let t=`REMOTE-SENSING DESK STUDY CHECKLIST\nProject: ${st.proj}\nSite: ${st.site}\nPrepared by: ${st.by}\n\n`;
+ ITEMS.forEach((x,i)=>{t+=`${String(i+1).padStart(2)}. [${st.items[i].s}] ${x}${st.items[i].n?'\n    Note: '+st.items[i].n:''}\n`;});
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download='desk_study_checklist.txt';a.click();};
+document.getElementById('rst').onclick=()=>{{st={proj:'',site:'',by:'',items:ITEMS.map(()=>({s:'To do',n:''}))};save();build();}};
+build();
+
+
+</script>
+</body>
+</html>
