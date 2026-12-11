@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEM Accuracy Checker | Remote Sensing from the Ground Up</title>
+<style>
+:root{--ink:#1d2733;--muted:#5b6673;--line:#d5dbe2;--bg:#f6f8fa;--card:#fff;--accent:#1f4e79;--accent2:#2e75b6;--warn:#b54708}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.45}
+header{background:var(--accent);color:#fff;padding:14px 20px}
+header .book{font-size:12px;opacity:.85;letter-spacing:.02em}
+header h1{margin:2px 0 0;font-size:21px;font-weight:650}
+header .ch{font-size:13px;opacity:.9}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 8px;color:var(--accent)}
+.how{font-size:14px;color:var(--muted)}
+.how ol{margin:6px 0 0 18px;padding:0}
+.grid{display:grid;grid-template-columns:300px 1fr;gap:14px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:13px;margin:8px 0 3px;font-weight:600}
+input[type=range]{width:100%}
+select,input[type=number],input[type=text],textarea{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:5px;font:inherit;font-size:14px;background:#fff}
+textarea{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+button{background:var(--accent2);color:#fff;border:0;border-radius:5px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;margin:4px 4px 0 0}
+button.secondary{background:#fff;color:var(--accent);border:1px solid var(--accent2)}
+.val{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+canvas{max-width:100%;height:auto;border:1px solid var(--line);border-radius:4px;background:#fff;display:block}
+table.res{border-collapse:collapse;font-size:13px;width:100%}
+table.res th,table.res td{border:1px solid var(--line);padding:4px 6px;text-align:right}
+table.res th{background:#eef3f8;text-align:center}
+table.res td:first-child,table.res th:first-child{text-align:left}
+.note{font-size:13px;color:var(--muted)}
+.big{font-size:18px;font-weight:650}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;background:#eef3f8;color:var(--accent);margin:2px}
+footer{max-width:1100px;margin:0 auto;padding:6px 16px 24px;font-size:12px;color:var(--muted)}
+footer a{color:var(--accent2)}
+.checkrow{display:flex;gap:6px;align-items:center;font-weight:400;margin:3px 0}
+.checkrow input{width:auto}
+</style>
+</head>
+<body>
+<header>
+  <div class="book">Remote Sensing from the Ground Up &middot; Companion app</div>
+  <h1>DEM Accuracy Checker</h1>
+  <div class="ch">Chapter 10 &middot; Try it 10.1</div>
+</header>
+<main>
+<div class="card how"><h2>How to use</h2><ol><li>Paste one check point per line. Either a single difference (DEM minus reference, metres), or two heights <i>DEM, reference</i>. An optional land-cover label may follow, e.g. <code>15.2, 13.4, urban</code>.</li>
+<li>Make sure both heights are in the same datum (for example, both converted to SHD) before you paste them.</li>
+<li>The app reports bias, standard deviation, RMSE and LE90, overall and by land cover, and flags possible blunders.</li></ol></div>
+<div class="grid"><div class="card">
+<label>Check points</label><textarea id="ta" rows="16"></textarea>
+<button id="ex">Load Worked Example 10.1</button><button class="secondary" id="ex2">Load example with land cover</button>
+</div><div>
+<div class="card"><h2>Accuracy statistics</h2><div id="out"></div></div>
+<div class="card"><h2>Differences (DEM &minus; reference)</h2><canvas id="cv" width="700" height="260"></canvas></div>
+</div></div>
+</main>
+<footer>&copy; 2026 Yam Khoon Tor. For readers' personal learning. Simulated data, for illustration only.
+ &middot; <a href="../index.html">All apps</a></footer>
+<script>
+"use strict";
+
+const EX1='1.8\n2.4\n0.9\n3.1\n1.5\n2.2\n0.6\n2.8\n1.9\n2.0';
+const EX2='1.8, open\n2.4, open\n0.9, open\n1.5, open\n2.0, open\n1.2, open\n4.9, urban\n6.3, urban\n3.8, urban\n7.1, urban\n12.5, forest\n9.8, forest\n15.1, forest';
+const ta=document.getElementById('ta');ta.value=EX1;
+function parse(){const rows=[];ta.value.split(/\n/).forEach((ln,k)=>{const p=ln.split(/[,;\t ]+/).filter(s=>s.length);if(!p.length)return;
+ const nums=p.filter(s=>!isNaN(+s)).map(Number),lab=p.find(s=>isNaN(+s))||'all';
+ if(nums.length===1)rows.push({d:nums[0],lab,line:k+1});else if(nums.length>=2)rows.push({d:nums[0]-nums[1],lab,line:k+1});});return rows;}
+function stats(ds){const n=ds.length,m=ds.reduce((a,b)=>a+b,0)/n,rmse=Math.sqrt(ds.reduce((a,b)=>a+b*b,0)/n),
+ sd=n>1?Math.sqrt(ds.reduce((a,b)=>a+(b-m)**2,0)/(n-1)):NaN;return {n,m,rmse,sd,le90:1.6449*rmse,le90b:1.6449*sd};}
+function run(){const rows=parse();if(!rows.length){document.getElementById('out').textContent='No data.';return;}
+ const groups={'All points':rows.map(r=>r.d)};rows.forEach(r=>{if(r.lab!=='all'){(groups[r.lab]=groups[r.lab]||[]).push(r.d);}});
+ let h='<table class="res"><tr><th>Group</th><th>n</th><th>Bias (m)</th><th>Std dev (m)</th><th>RMSE (m)</th><th>LE90 (m)</th><th>LE90 after bias removed (m)</th></tr>';
+ for(const [g,ds] of Object.entries(groups)){const s=stats(ds);h+=`<tr><td>${g}</td><td>${s.n}</td><td>${s.m.toFixed(2)}</td><td>${isNaN(s.sd)?'&ndash;':s.sd.toFixed(2)}</td><td>${s.rmse.toFixed(2)}</td><td>${s.le90.toFixed(2)}</td><td>${isNaN(s.sd)?'&ndash;':s.le90b.toFixed(2)}</td></tr>`;}
+ h+='</table>';const s=stats(rows.map(r=>r.d));
+ const out=rows.filter(r=>Math.abs(r.d-s.m)>3*s.sd);
+ h+=`<p class="note">LE90 = 1.6449 &times; RMSE. ${out.length?`<b style="color:#b54708">Check line(s) ${out.map(r=>r.line).join(', ')}</b>: more than 3 standard deviations from the mean, possibly a blunder or a misidentified point.`:'No differences beyond 3 standard deviations.'}</p>`;
+ if(Math.abs(s.m)>s.sd)h+='<p class="note">The bias is larger than the scatter. Check the height datum (for example EGM2008 against SHD) and the acquisition date before blaming the DEM.</p>';
+ if(rows.length<20)h+=`<p class="note">Only ${rows.length} check points: accuracy standards typically ask for twenty or more, well distributed.</p>`;
+ document.getElementById('out').innerHTML=h;
+ const cv=document.getElementById('cv'),g=cv.getContext('2d'),W=cv.width,H=cv.height,L=50,B=36;g.clearRect(0,0,W,H);
+ const ds=rows.map(r=>r.d),lo=Math.min(0,...ds)-0.5,hi=Math.max(...ds)+0.5,X=i=>L+(i+0.5)*(W-L-10)/ds.length,Y=v=>10+(hi-v)/(hi-lo)*(H-B-10);
+ g.strokeStyle='#999';g.beginPath();g.moveTo(L,Y(0));g.lineTo(W-10,Y(0));g.stroke();
+ g.setLineDash([5,4]);g.strokeStyle='#b54708';g.beginPath();g.moveTo(L,Y(s.m));g.lineTo(W-10,Y(s.m));g.stroke();g.setLineDash([]);
+ g.fillStyle='#b54708';g.font='12px system-ui';g.fillText('mean '+s.m.toFixed(2)+' m',W-110,Y(s.m)-5);
+ rows.forEach((r,i)=>{g.fillStyle='#2e75b6';const w=Math.max(3,(W-L-10)/ds.length*0.6);g.fillRect(X(i)-w/2,Math.min(Y(0),Y(r.d)),w,Math.abs(Y(r.d)-Y(0)));});
+ g.fillStyle='#333';for(let v=Math.ceil(lo);v<=hi;v+=Math.max(1,Math.round((hi-lo)/6))){g.fillText(v+' m',4,Y(v)+4);}
+ g.fillText('check points in order entered',W/2-80,H-10);}
+ta.oninput=run;document.getElementById('ex').onclick=()=>{ta.value=EX1;run();};document.getElementById('ex2').onclick=()=>{ta.value=EX2;run();};run();
+
+</script>
+</body>
+</html>

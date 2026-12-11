@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accuracy Matrix Tool | Remote Sensing from the Ground Up</title>
+<style>
+:root{--ink:#1d2733;--muted:#5b6673;--line:#d5dbe2;--bg:#f6f8fa;--card:#fff;--accent:#1f4e79;--accent2:#2e75b6;--warn:#b54708}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.45}
+header{background:var(--accent);color:#fff;padding:14px 20px}
+header .book{font-size:12px;opacity:.85;letter-spacing:.02em}
+header h1{margin:2px 0 0;font-size:21px;font-weight:650}
+header .ch{font-size:13px;opacity:.9}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 8px;color:var(--accent)}
+.how{font-size:14px;color:var(--muted)}
+.how ol{margin:6px 0 0 18px;padding:0}
+.grid{display:grid;grid-template-columns:300px 1fr;gap:14px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:13px;margin:8px 0 3px;font-weight:600}
+input[type=range]{width:100%}
+select,input[type=number],input[type=text],textarea{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:5px;font:inherit;font-size:14px;background:#fff}
+textarea{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+button{background:var(--accent2);color:#fff;border:0;border-radius:5px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;margin:4px 4px 0 0}
+button.secondary{background:#fff;color:var(--accent);border:1px solid var(--accent2)}
+.val{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+canvas{max-width:100%;height:auto;border:1px solid var(--line);border-radius:4px;background:#fff;display:block}
+table.res{border-collapse:collapse;font-size:13px;width:100%}
+table.res th,table.res td{border:1px solid var(--line);padding:4px 6px;text-align:right}
+table.res th{background:#eef3f8;text-align:center}
+table.res td:first-child,table.res th:first-child{text-align:left}
+.note{font-size:13px;color:var(--muted)}
+.big{font-size:18px;font-weight:650}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;background:#eef3f8;color:var(--accent);margin:2px}
+footer{max-width:1100px;margin:0 auto;padding:6px 16px 24px;font-size:12px;color:var(--muted)}
+footer a{color:var(--accent2)}
+.checkrow{display:flex;gap:6px;align-items:center;font-weight:400;margin:3px 0}
+.checkrow input{width:auto}
+</style>
+</head>
+<body>
+<header>
+  <div class="book">Remote Sensing from the Ground Up &middot; Companion app</div>
+  <h1>Accuracy Matrix Tool</h1>
+  <div class="ch">Chapter 8 &middot; Try it 8.1</div>
+</header>
+<main>
+<div class="card how"><h2>How to use</h2><ol><li>Rows are the classes on the map; columns are the reference (true) classes from independent check points.</li>
+<li>Type counts into the matrix, or load the example from Worked Example 8.1. Results update as you type.</li>
+<li>Try moving points from an off-diagonal cell onto the diagonal and watch overall accuracy and kappa change.</li></ol></div>
+<div class="card"><div class="row">
+<label style="margin:0">Number of classes</label><select id="nc" style="width:80px"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select>
+<button id="ex">Load Worked Example 8.1</button><button class="secondary" id="clr">Clear</button></div>
+<div style="overflow-x:auto;margin-top:10px"><table class="res" id="mat"></table></div></div>
+<div class="card"><h2>Results</h2><div id="out"></div></div>
+</main>
+<footer>&copy; 2026 Yam Khoon Tor. For readers' personal learning. Simulated data, for illustration only.
+ &middot; <a href="../index.html">All apps</a></footer>
+<script>
+"use strict";
+
+let names=['Water','Vegetation','Built-up','Bare'], M=[[48,0,1,1],[0,52,3,2],[1,2,44,6],[1,1,4,34]];
+function build(){const n=names.length;
+ let h='<tr><th>Map \\ Reference</th>'+names.map((c,j)=>`<th><input type="text" value="${c}" data-n="${j}" style="width:90px"></th>`).join('')+'<th>Row total</th><th>User\'s accuracy</th></tr>';
+ for(let i=0;i<n;i++){h+=`<tr><td><b>${names[i]}</b></td>`+names.map((_,j)=>`<td><input type="number" min="0" value="${M[i][j]}" data-i="${i}" data-j="${j}" style="width:70px;text-align:right${i===j?';background:#eef3f8':''}"></td>`).join('')+`<td id="rt${i}"></td><td id="ua${i}"></td></tr>`;}
+ h+='<tr><td><b>Column total</b></td>'+names.map((_,j)=>`<td id="ct${j}"></td>`).join('')+'<td id="tt"></td><td></td></tr>';
+ h+='<tr><td><b>Producer\'s accuracy</b></td>'+names.map((_,j)=>`<td id="pa${j}"></td>`).join('')+'<td></td><td></td></tr>';
+ document.getElementById('mat').innerHTML=h;
+ document.querySelectorAll('#mat input[type=number]').forEach(e=>e.oninput=()=>{M[+e.dataset.i][+e.dataset.j]=Math.max(0,+e.value||0);calc();});
+ document.querySelectorAll('#mat input[type=text]').forEach(e=>e.oninput=()=>{names[+e.dataset.n]=e.value;});
+ calc();}
+function calc(){const n=names.length;let N=0,d=0;const rt=[],ct=[];
+ for(let i=0;i<n;i++){rt[i]=M[i].reduce((a,b)=>a+b,0);}
+ for(let j=0;j<n;j++){ct[j]=M.reduce((a,r)=>a+r[j],0);}
+ N=rt.reduce((a,b)=>a+b,0);for(let i=0;i<n;i++)d+=M[i][i];
+ const pct=x=>isFinite(x)?(100*x).toFixed(1)+'%':'&ndash;';
+ for(let i=0;i<n;i++){document.getElementById('rt'+i).textContent=rt[i];document.getElementById('ua'+i).innerHTML=pct(M[i][i]/rt[i]);}
+ for(let j=0;j<n;j++){document.getElementById('ct'+j).textContent=ct[j];document.getElementById('pa'+j).innerHTML=pct(M[j][j]/ct[j]);}
+ document.getElementById('tt').textContent=N;
+ const po=d/N;let pe=0;for(let i=0;i<n;i++)pe+=rt[i]*ct[i];pe/=N*N;const k=(po-pe)/(1-pe);
+ let worst=null;for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(i!==j&&(!worst||M[i][j]>worst[0]))worst=[M[i][j],i,j];
+ document.getElementById('out').innerHTML=
+ `<p>Overall accuracy = ${d} / ${N} = <span class="big">${pct(po)}</span></p>
+  <p>Chance agreement p<sub>e</sub> = &Sigma;(row total &times; column total) / N&sup2; = <span class="val">${pe.toFixed(3)}</span></p>
+  <p>Kappa = (p<sub>o</sub> &minus; p<sub>e</sub>) / (1 &minus; p<sub>e</sub>) = <span class="big">${isFinite(k)?k.toFixed(3):'&ndash;'}</span></p>
+  ${worst&&worst[0]>0?`<p class="note">Largest confusion: ${worst[0]} reference <b>${names[worst[2]]}</b> points were mapped as <b>${names[worst[1]]}</b>.</p>`:''}
+  <p class="note">User's accuracy matters to someone using the map; producer's accuracy tells how much of each true class the map captured. Report the full matrix, not kappa alone.</p>`;}
+document.getElementById('nc').onchange=e=>{const n=+e.target.value;const def=['Water','Vegetation','Built-up','Bare','Class 5','Class 6'];
+ names=def.slice(0,n);M=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i===j?20:0));build();};
+document.getElementById('ex').onclick=()=>{names=['Water','Vegetation','Built-up','Bare'];M=[[48,0,1,1],[0,52,3,2],[1,2,44,6],[1,1,4,34]];document.getElementById('nc').value='4';build();};
+document.getElementById('clr').onclick=()=>{M=M.map(r=>r.map(()=>0));build();};
+build();
+
+</script>
+</body>
+</html>
