@@ -1,6 +1,6 @@
 # Remote Sensing from the Ground Up – companion apps
 
-Companion apps and colour figure gallery for *Remote Sensing from the Ground Up: Free Satellite Data and Tools for Surveyors and Engineers, with Worked Examples and Apps* by Yam Khoon Tor.
+Companion apps and colour figure gallery for *Remote Sensing from the Ground Up: Satellite Data and Tools for Surveyors and Engineers, with Worked Examples and Apps* by Yam Khoon Tor.
 
 ## Use online
 
@@ -26,7 +26,7 @@ Open the site published from this repository with GitHub Pages (Settings → Pag
 | App 8: InSAR Fringe and LOS Simulator | 13 | `apps/app08_insar.html` |
 | App 9: Desk-Study Checklist | 15 | `apps/app09_desk_study.html` |
 
-The colour figure gallery for readers of the black-and-white edition is in `gallery/index.html`.
+A gallery of every figure of the book at full size is in `gallery/index.html`.
 
 All data in the apps are simulated for learning. Each app is a single HTML file with no external libraries, so it keeps working offline.
 
